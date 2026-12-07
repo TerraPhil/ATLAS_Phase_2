@@ -1,0 +1,6 @@
+DemoPhotos/
+__pycache__/
+node_modules/
+dist/
+media/
+.env
