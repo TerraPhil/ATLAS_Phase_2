@@ -2,7 +2,8 @@ FROM node:22-alpine AS frontend
 WORKDIR /web
 COPY package*.json ./
 RUN npm install
-COPY index.html main.tsx archive.ts MapView.tsx style.css tsconfig.json ./
+COPY index.html main.tsx Change.tsx archive.ts MapView.tsx style.css tsconfig.json ./
+COPY public/change ./public/change
 ARG VITE_MARTIN_TILEJSON
 ARG VITE_MARTIN_LAYER
 ARG VITE_MARTIN_CREDIT

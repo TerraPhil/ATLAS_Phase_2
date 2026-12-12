@@ -229,3 +229,5 @@ media/
 public/demo/
 .firebase/
 *debug.log
+public/change/*.png
+public/change/*.json

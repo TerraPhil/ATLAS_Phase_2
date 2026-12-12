@@ -1,3 +1,4 @@
+import {Change} from "./Change"
 import {useEffect,useMemo,useRef,useState,lazy,Suspense} from "react"
 import {createRoot} from "react-dom/client"
 import {loadArchive,search,keys,facets,type Photo,type Filters} from "./archive"
@@ -7,28 +8,56 @@ import "./style.css"
 const MapView=lazy(()=>import("./MapView"))
 const source=(import.meta as ImportMeta & {env:Record<string,string>}).env.VITE_ARCHIVE_URL || "/demo/photos.json"
 const info={
-  "Satellite Imagery Time Machine":"Satellite comparison is planned for a future release. No Earth Engine imagery is connected.",
-  "ATLAS Stories":"Curated photo essays are planned for a future release.",
+  "Satellite Imagery Time Machine":"",
   "About ATLAS":"Browse George Steinmetz’s aerial photography by place, subject and date. This demo searches catalog text. Camera positions are approximate and may differ from the subject.",
   "Terms of Service":"Demo only. All photographs © George Steinmetz. No reproduction rights are granted. Full terms are pending."
 }
+function Licensing({photo}:{photo:Photo}){
+  const [status,setStatus]=useState("Copy image ID")
+  const field=useRef<HTMLInputElement>(null)
+  async function copy(){
+    setStatus("Copying…")
+    try{
+      await navigator.clipboard.writeText(photo.id)
+      setStatus("Copied")
+    }catch{
+      field.current?.select()
+      setStatus("Copy manually")
+    }
+  }
+  return <>
+    <p>{photo.title}</p>
+    <input ref={field} aria-label="Image ID" readOnly value={photo.id} onFocus={e=>e.target.select()}/>
+    <p>Include this ID in your licensing request. This demo sends no inquiry.</p>
+    <button className="inquire copy" data-success={status==="Copied"} onClick={copy} disabled={status==="Copying…"} aria-live="polite">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M8 8h12v13H8z M5 16H3V3h12v2"/><path d="M3 12l6 6L21 5"/>
+      </svg>{status}
+    </button>
+    {status==="Copy manually" && <p role="alert">Clipboard unavailable. Copy the selected ID from the field above.</p>}
+  </>
+}
 function Viewer({photo}:{photo:Photo}){
   const frame=useRef<HTMLDivElement>(null)
+  const [state,setState]=useState("loading")
+  const [attempt,retry]=useState(0)
   const [fit,setFit]=useState(false)
   const [zoom,setZoom]=useState(1)
   const [origin,setOrigin]=useState("center")
   return <div className="viewer" ref={frame}>
-    <img src={photo.image} alt={photo.caption} style={{objectFit:fit?"contain":"cover",transform:"scale("+zoom+")",transformOrigin:origin}}
+    {state==="loading" && <p className="imageStatus" role="status">Loading photograph…</p>}
+    {state==="failed" && <div className="imageStatus" role="alert">Photograph unavailable. <button onClick={()=>{setState("loading");retry(attempt+1)}}><u>Retry</u></button></div>}
+    <img key={attempt} hidden={state!=="ready"} onLoad={()=>setState("ready")} onError={()=>setState("failed")} src={photo.image} alt={photo.caption} style={{objectFit:fit?"contain":"cover",transform:"scale("+zoom+")",transformOrigin:origin}}
       onPointerMove={e=>{
         const b=frame.current!.getBoundingClientRect()
         if(zoom>1)setOrigin((e.clientX-b.x)/b.width*100+"% "+(e.clientY-b.y)/b.height*100+"%")
       }}/>
-    <div className="tools">
-      <button title="Toggle fullscreen" onClick={()=>document.fullscreenElement?document.exitFullscreen():frame.current?.requestFullscreen?.()}>⛶</button>
-      <button title="Fit or fill photograph" onClick={()=>{setFit(!fit);setZoom(1)}}>↔</button>
-      <button title="Zoom in" disabled={zoom>=4} onClick={()=>setZoom(zoom+.5)}>+</button>
-      <button title="Zoom out" disabled={zoom===1} onClick={()=>setZoom(zoom-.5)}>−</button>
-    </div>
+    {state==="ready" && <div className="tools">
+      <button aria-label="Toggle fullscreen" title="Toggle fullscreen" onClick={()=>document.fullscreenElement?document.exitFullscreen():frame.current?.requestFullscreen?.()}>⛶</button>
+      <button aria-label="Fit or fill photograph" title="Fit or fill photograph" onClick={()=>{setFit(!fit);setZoom(1)}}>↔</button>
+      <button aria-label="Zoom in" title="Zoom in" disabled={zoom>=4} onClick={()=>setZoom(zoom+.5)}>+</button>
+      <button aria-label="Zoom out" title="Zoom out" disabled={zoom===1} onClick={()=>setZoom(zoom-.5)}>−</button>
+    </div>}
     <div className="credit">© george steinmetz<small>all rights reserved</small></div>
   </div>
 }
@@ -45,6 +74,34 @@ function Archive({rows}:{rows:Photo[]}){
   const results=useMemo(()=>search(rows,query,filters,sort),[rows,query,filters,sort])
   const visible=results.filter(p=>!bounds || bounds.contains([p.lon,p.lat]))
   const photo=id===null?undefined:visible.find(p=>p.id===id) || visible[0]
+  const [edges,setEdges]=useState({start:true,end:true})
+  useEffect(()=>{
+    const strip=gallery.current!
+    function measure(){
+      const start=strip.scrollLeft<=1
+      const end=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1
+      setEdges(old=>old.start===start && old.end===end?old:{start,end})
+    }
+    const observer=new ResizeObserver(measure)
+    observer.observe(strip)
+    strip.addEventListener("scroll",measure)
+    measure()
+    return ()=>{observer.disconnect();strip.removeEventListener("scroll",measure)}
+  },[visible.length])
+  useEffect(()=>{
+    const strip=gallery.current!
+    const selected=strip.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+    if(!selected)return
+    const card=selected.getBoundingClientRect()
+    const area=strip.getBoundingClientRect()
+    if(card.left<area.left || card.right>area.right){
+      strip.scrollBy({left:card.left-area.left-4,behavior:"instant"})
+    }
+  },[photo?.id,results,visible.length])
+  function page(direction:number){
+    const strip=gallery.current!
+    strip.scrollBy({left:direction*strip.clientWidth})
+  }
   function reset(){setFilters({});setQuery("");pick(rows[0]?.id);move(null);showMap(false)}
   function popup(title:string){setMessage(title);dialog.current?.showModal()}
   const count=visible.length+(visible.length===1?" photo":" photos")
@@ -57,12 +114,12 @@ function Archive({rows}:{rows:Photo[]}){
       <aside>
         <div className="search"><label><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg>
           <input type="search" placeholder="Keywords (e.g., gardens, Asia, solar)" aria-label="Search archive" value={query} onChange={e=>{setQuery(e.target.value);pick("")}}/></label>
-          <button title="Refine results" onClick={()=>document.querySelector<HTMLSelectElement>(".filters select")?.focus()}><svg width="22" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="white" strokeWidth="1.6"><path d="M2 5h20M2 12h20M2 19h20"/><circle cx="15" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="19" r="2"/></svg></button>
+          <button aria-label="Refine results" title="Refine results" onClick={()=>document.querySelector<HTMLSelectElement>(".filters select")?.focus()}><svg width="22" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="white" strokeWidth="1.6"><path d="M2 5h20M2 12h20M2 19h20"/><circle cx="15" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="19" r="2"/></svg></button>
         </div>
         <div className="row"><b aria-live="polite">{count}</b><label>Sort: <select value={sort} onChange={e=>setSort(e.target.value)}>{["Relevance","Newest","Oldest"].map(s=><option key={s}>{s}</option>)}</select></label></div>
         {photo?<article>
-          <button className="close" title="Clear selection" onClick={()=>{pick(null);showMap(true)}}>×</button>
-          <h1>{photo.title}</h1>{photo.location}
+          <button className="close" aria-label="Clear selection" title="Clear selection" onClick={()=>{pick(null);showMap(true)}}>×</button>
+          <h1>{photo.title}</h1>
           <dl>
             <dt>Image ID</dt><dd>{photo.id}</dd>
             <dt>Date</dt><dd>{new Date(photo.captured+"T00:00:00").toLocaleDateString("en-US",{dateStyle:"long"})}</dd>
@@ -90,14 +147,14 @@ function Archive({rows}:{rows:Photo[]}){
           </select></label>)}
       </section>
       <section className="results"><div className="galleryHead"><h2>{visible.length} matching {visible.length===1?"photo":"photos"}</h2>
-        <button title="Previous thumbnails" onClick={()=>gallery.current?.scrollBy({left:-gallery.current.clientWidth,behavior:"smooth"})}>←</button>
-        <button title="Next thumbnails" onClick={()=>gallery.current?.scrollBy({left:gallery.current.clientWidth,behavior:"smooth"})}>→</button></div>
+        <button aria-label="Previous thumbnails" title="Previous thumbnails" disabled={edges.start} onClick={()=>page(-1)}>←</button>
+        <button aria-label="Next thumbnails" title="Next thumbnails" disabled={edges.end} onClick={()=>page(1)}>→</button></div>
         <div ref={gallery} className="gallery">{visible.map(p=><button key={p.id} aria-pressed={photo===p} onClick={()=>{pick(p.id);if(innerWidth<760)document.querySelector(".stage")?.scrollIntoView()}}>
           <img src={p.thumbnail} alt=""/><b>{p.title}</b><small>{p.location}</small></button>)}</div>
       </section>
     </footer>
-    <dialog ref={dialog}><button className="close" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button><h2>{message}</h2>
-      {message in info?<p>{info[message as keyof typeof info]}</p>:<><p>{photo?.title} · {photo?.id}</p><p>Demo only. Copy this reference for a licensing request. No inquiry will be sent.</p><input readOnly value={photo?.id || ""} onFocus={e=>e.target.select()}/></>}
+    <dialog aria-labelledby="dialogTitle" ref={dialog} onClose={()=>setMessage("")} className={message==="Satellite Imagery Time Machine"?"time":""}><button className="close" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button><h2 id="dialogTitle">{message}</h2>
+      {message==="Satellite Imagery Time Machine"?<Change key={photo?.id} rows={rows} photo={photo}/>:message in info?<p>{info[message as keyof typeof info]}</p>:photo && message==="Licensing and prints" && <Licensing key={photo.id} photo={photo}/>}
     </dialog>
   </>
 }

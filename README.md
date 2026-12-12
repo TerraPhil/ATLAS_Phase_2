@@ -16,7 +16,7 @@ From the same folder run `docker compose down`. The named PostgreSQL volume pers
 
 ## Browse the archive
 
-Click a thumbnail to highlight its camera position, or click a point to select its photo and caption. Zoom or pan to filter the gallery. **Show all locations** restores the archive extent. The Ã— clears the selection.
+Click a thumbnail to highlight its camera position, or click a point to select its photo and caption. Zoom or pan to filter the gallery. **Show all locations** restores the archive extent. The Ãƒâ€” clears the selection.
 
 Both builds use prepare_demo.py to load seven allowlisted JPEGs from DemoPhotos. Docker upserts by archive ID and migrates the original four-photo table on startup. Public positions are camera GPS rounded to three decimals. Accuracy is unknown. Only edited catalog fields and stripped 480 px and 1600 px derivatives are served. Custom overlays use Natural Earth outlines via world-atlas.
 
@@ -33,7 +33,7 @@ npm run build
 python -m http.server 8787 --bind 127.0.0.1 --directory dist
 ~~~
 
-The static preview reads /demo/photos.json. Docker reads /api/photos. In both builds, filtering by China should show Guiyang and Dunhuang. Search currently matches catalog text. Semantic search and Earth Engine are pending. Dunhuang is a candidate for comparing solar development once the subject footprint is verified.
+The static preview reads /demo/photos.json. Docker reads /api/photos. In both builds, filtering by China should show Guiyang and Dunhuang. Search currently matches catalog text. Semantic search is pending. Satellite comparisons are available for Guiyang and Port Harcourt after preparing the local cache.
 
 ## TerraByte tile sources
 
@@ -46,3 +46,20 @@ For the [TerraByte stack](https://github.com/GoTerraByte/tileservers), set these
 - STAC discovery is separate. Use an already configured dataset. Only configured layers appear.
 
 Run python -m unittest verify_live from the project directory with Docker access to check database extensions, API records and image responses.
+
+## Satellite Imagery Time Machine
+
+Use a Python 3.10+ virtual environment and Google application default credentials authorized for Earth Engine project steinmetz-change-demo. Run from the project root on the host. If you already authenticated, skip the login.
+
+~~~powershell
+python -m pip install earthengine-api==1.7.48 Pillow requests
+gcloud auth application-default login
+python prepare_change.py
+docker compose up -d --build app
+~~~
+
+Open Satellite Imagery Time Machine. Use the left and right selectors to compare any pair of Oldest, Near photo date and Most recent. Choosing the opposite side's scene swaps them. Drag the divider or use arrow keys. Both images cover the same camera-centered area. Exact subject footprints are unverified.
+
+The script retrieves six individual RGB scenes from Earth Engine and writes PNGs and a manifest under public/change. Docker and static builds serve cached images without Google credentials. Run the script and rebuild to refresh. The cutoff is fixed at December 12, 2026 inclusive. No weekly job runs. A new checkout without a cache shows an unavailable message.
+
+The oldest search covers Landsat 4/5/7 Collection 2 Tier 1 surface reflectance. Near photo date and Most recent search Sentinel-2 harmonized surface reflectance first. Only if no qualifying Sentinel-2 image exists in the window (2024 through the cutoff) do they search Landsat 8/9 Tier 1. Within each resolution, rank by absolute distance from the catalog photo date or newest day respectively, then by clear coverage. Scan in batches of 50. Require 98% clear coverage over the footprint at 30 m and in the rendered image. Mask Landsat QA_PIXEL bits 0–5 and saturation, and retain Sentinel-2 SCL classes 4–6. Oldest usable means the first scene passing coverage, contrast and site-specific review exclusions. Reject images below 12 grayscale standard deviation units on the fixed 8-bit stretch, ignoring transparent pixels. This heuristic is tuned to the two demo sites. Uniform landscapes may need separate thresholds. Record missed cloud artifacts in REJECTED in prepare_change.py. Clear coverage is an estimate. Haze and sensor differences can affect color. The native 10 m or 30 m resolution is displayed alongside each acquisition.
