@@ -225,3 +225,7 @@ DemoPhotos/
 node_modules/
 dist/
 media/
+
+public/demo/
+.firebase/
+*debug.log

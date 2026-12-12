@@ -15,7 +15,14 @@ services:
       timeout: 3s
       retries: 40
   app:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_MARTIN_TILEJSON: "${VITE_MARTIN_TILEJSON:-}"
+        VITE_MARTIN_LAYER: "${VITE_MARTIN_LAYER:-}"
+        VITE_MARTIN_CREDIT: "${VITE_MARTIN_CREDIT:-}"
+        VITE_TITILER_XYZ: "${VITE_TITILER_XYZ:-}"
+        VITE_TITILER_CREDIT: "${VITE_TITILER_CREDIT:-}"
     environment:
       DATABASE_URL: postgresql://atlas:atlas_local@db/atlas
     volumes:

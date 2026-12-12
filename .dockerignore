@@ -2,3 +2,5 @@
 DemoPhotos
 *.png
 node_modules
+public/demo
+.env*
