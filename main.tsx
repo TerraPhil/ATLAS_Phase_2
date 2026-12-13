@@ -150,7 +150,7 @@ function Archive({rows}:{rows:Photo[]}){
         <button aria-label="Previous thumbnails" title="Previous thumbnails" disabled={edges.start} onClick={()=>page(-1)}>←</button>
         <button aria-label="Next thumbnails" title="Next thumbnails" disabled={edges.end} onClick={()=>page(1)}>→</button></div>
         <div ref={gallery} className="gallery">{visible.map(p=><button key={p.id} aria-pressed={photo===p} onClick={()=>{pick(p.id);if(innerWidth<760)document.querySelector(".stage")?.scrollIntoView()}}>
-          <img src={p.thumbnail} alt=""/><b>{p.title}</b><small>{p.location}</small></button>)}</div>
+          <img src={p.thumbnail} alt="" loading="lazy" decoding="async"/><b>{p.title}</b><small>{p.location}</small></button>)}</div>
       </section>
     </footer>
     <dialog aria-labelledby="dialogTitle" ref={dialog} onClose={()=>setMessage("")} className={message==="Satellite Imagery Time Machine"?"time":""}><button className="close" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button><h2 id="dialogTitle">{message}</h2>

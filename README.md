@@ -16,7 +16,7 @@ From the same folder run `docker compose down`. The named PostgreSQL volume pers
 
 ## Browse the archive
 
-Click a thumbnail to highlight its camera position, or click a point to select its photo and caption. Zoom or pan to filter the gallery. **Show all locations** restores the archive extent. The Ã— clears the selection.
+Click a gallery thumbnail to highlight its camera position, or click a map thumbnail to select its photo and caption. Nearby photos form stacked thumbnail markers with a count. Click a cluster to zoom in; clusters at identical positions or maximum zoom open a scrollable photo list. The blue edge indicates the selected photo (or its containing cluster). Zoom or pan to filter the gallery. **Show all locations** restores the archive extent. The Ãƒâ€” clears the selection.
 
 Both builds use prepare_demo.py to load seven allowlisted JPEGs from DemoPhotos. Docker upserts by archive ID and migrates the original four-photo table on startup. Public positions are camera GPS rounded to three decimals. Accuracy is unknown. Only edited catalog fields and stripped 480 px and 1600 px derivatives are served. Custom overlays use Natural Earth outlines via world-atlas.
 
@@ -62,4 +62,14 @@ Open Satellite Imagery Time Machine. Use the left and right selectors to compare
 
 The script retrieves six individual RGB scenes from Earth Engine and writes PNGs and a manifest under public/change. Docker and static builds serve cached images without Google credentials. Run the script and rebuild to refresh. The cutoff is fixed at December 12, 2026 inclusive. No weekly job runs. A new checkout without a cache shows an unavailable message.
 
-The oldest search covers Landsat 4/5/7 Collection 2 Tier 1 surface reflectance. Near photo date and Most recent search Sentinel-2 harmonized surface reflectance first. Only if no qualifying Sentinel-2 image exists in the window (2024 through the cutoff) do they search Landsat 8/9 Tier 1. Within each resolution, rank by absolute distance from the catalog photo date or newest day respectively, then by clear coverage. Scan in batches of 50. Require 98% clear coverage over the footprint at 30 m and in the rendered image. Mask Landsat QA_PIXEL bits 0�5 and saturation, and retain Sentinel-2 SCL classes 4�6. Oldest usable means the first scene passing coverage, contrast and site-specific review exclusions. Reject images below 12 grayscale standard deviation units on the fixed 8-bit stretch, ignoring transparent pixels. This heuristic is tuned to the two demo sites. Uniform landscapes may need separate thresholds. Record missed cloud artifacts in REJECTED in prepare_change.py. Clear coverage is an estimate. Haze and sensor differences can affect color. The native 10 m or 30 m resolution is displayed alongside each acquisition.
+The oldest search covers Landsat 4/5/7 Collection 2 Tier 1 surface reflectance. Near photo date and Most recent search Sentinel-2 harmonized surface reflectance first. Only if no qualifying Sentinel-2 image exists in the window (2024 through the cutoff) do they search Landsat 8/9 Tier 1. Within each resolution, rank by absolute distance from the catalog photo date or newest day respectively, then by clear coverage. Scan in batches of 50. Require 98% clear coverage over the footprint at 30 m and in the rendered image. Mask Landsat QA_PIXEL bits 0–5 and saturation, and retain Sentinel-2 SCL classes 4–6. Oldest usable means the first scene passing coverage, contrast and site-specific review exclusions. Reject images below 12 grayscale standard deviation units on the fixed 8-bit stretch, ignoring transparent pixels. This heuristic is tuned to the two demo sites. Uniform landscapes may need separate thresholds. Record missed cloud artifacts in REJECTED in prepare_change.py. Clear coverage is an estimate. Haze and sensor differences can affect color. The native 10 m or 30 m resolution is displayed alongside each acquisition.
+
+## Photo clustering verification
+
+With Node 22, run the synthetic clustering tests (no catalog images or credentials needed):
+
+~~~powershell
+node --experimental-strip-types --test photoClusters.test.mjs
+~~~
+
+The tests cover nearby and coincident points, zoom-dependent splitting/merging, stable representative selection, filtering, and 10,000 synthetic points. To verify the browser integration, open View map, zoom in and out, select a thumbnail and confirm the blue edge on the map and gallery, then repeat after a search/filter. With a local test catalog containing multiple distinct photo IDs at identical coordinates, click the cluster and select each photo from the cluster list. Test at phone width and with reduced motion. Do not publish test catalog entries or duplicate client assets.
