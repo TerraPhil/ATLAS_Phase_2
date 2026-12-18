@@ -1,7 +1,7 @@
 import {useEffect,useState} from "react"
 import type {Photo} from "./archive"
 
-const sites=["STNMTZ_20251024_45900","STNMTZ_20260110_1415"]
+const sites=["STNMTZ_20260110_1415","STNMTZ_20251024_45900"]
 const labels={oldest:"Oldest usable",nearest:"Near photo date",latest:"Most recent"}
 type Kind=keyof typeof labels
 type Frame={kind:Kind;name:string;dataset:string;date:string;coverage:number;scene:string}
@@ -13,9 +13,9 @@ function displayDate(value:string){
   return new Date(value+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})
 }
 
-export function Change({rows,photo}:{rows:Photo[],photo?:Photo}){
-  const choices=rows.filter(p=>sites.includes(p.id))
-  const [id,choose]=useState(choices.find(p=>p.id===photo?.id)?.id || choices[0]?.id)
+export function Change({rows}:{rows:Photo[]}){
+  const choices=sites.flatMap(id=>rows.filter(p=>p.id===id))
+  const [id,choose]=useState(choices[0]?.id)
   const [catalog,setCatalog]=useState<Catalog>()
   const [pair,setPair]=useState<[Kind,Kind]>(["oldest","latest"])
   const [split,move]=useState(50)
@@ -38,7 +38,7 @@ export function Change({rows,photo}:{rows:Photo[],photo?:Photo}){
     <nav>{choices.map(p=><button key={p.id} aria-pressed={id===p.id} onClick={()=>{choose(p.id);move(50);fail(false)}}>{p.location}</button>)}</nav>
     {item && <div className="compare">
       <div><img src={item.image} alt={item.caption}/><h3>{item.title}</h3>{displayDate(item.captured)} · © George Steinmetz<p>{item.caption}</p>
-        <small>Single scenes with at least 98% usable coverage around the camera. Near photo date and Most recent prioritize 10 m Sentinel-2 over 30 m Landsat, then rank by date. Imagery through {displayDate(site?.cutoff || "2026-12-12")}.</small>
+        <small>Single scenes with at least 98% usable coverage around the camera. Near photo date prioritizes Sentinel-2. Most recent ranks both sensors by acquisition date. Imagery searched through {displayDate(site?.cutoff || "2026-12-12")}.</small>
       </div>
       <div>
         <div className="sceneChoices">{pair.map((k,i)=>{

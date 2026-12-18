@@ -37,7 +37,25 @@ The static preview reads /demo/photos.json. Docker reads /api/photos. In both bu
 
 ## TerraByte tile sources
 
-View map opens OpenFreeMap Positron (Streets) by default. The selector appears only when additional layers are configured. Online providers receive tile requests for the viewed area.
+View map opens the Outdoor style under the name Default. With an ArcGIS browser key, the selector offers Default, Imagery, Light Gray Canvas, and Dark Gray Canvas. OpenFreeMap remains in the code with its demo flag disabled. If the selected style fails or no key is configured, the map uses bundled Natural Earth outlines. Retry the selected style with the button on the map.
+
+## ArcGIS Location Platform basemaps
+
+Create a local `.env` file in the project root (next to `compose.yaml`) and add your API key:
+
+~~~dotenv
+ARCGIS_BROWSER_KEY=paste_your_key_here
+~~~
+
+Then rebuild the frontend and start the app:
+
+~~~powershell
+docker compose up -d --build app
+~~~
+
+Open **http://localhost:8787/**. Configure the key in ArcGIS Location Platform with the `premium:user:basemaps` privilege and HTTP referrer restrictions for `http://localhost:8787` and `http://127.0.0.1:8787` while developing. Add the final deployed origin (for example, `https://atlas.example.com`) to the restrictions after choosing a host and domain. The final deployment URL is not set in this repository; the local preview URL is `http://localhost:8787/`.
+
+The app reads this key at runtime through `/api/map-config`. The key is visible to browser users and in ArcGIS network requests. Use a dedicated browser key with `premium:user:basemaps` privilege, referrer restrictions, and usage limits. Never use a private server credential here or commit `.env`. ArcGIS Location Platform or ArcGIS Online access and applicable service usage terms are required. The map displays Esri and data provider attribution in the map controls. After changing the key, recreate the app with `docker compose up -d --force-recreate app`. Static previews use Natural Earth outlines unless OpenFreeMap is enabled in the frontend.
 
 For the [TerraByte stack](https://github.com/GoTerraByte/tileservers), set these optional public build variables in the local .env file. Rebuild with docker compose up -d --build app. Never include secrets, signed URLs, or private credentials. Use trusted attribution text. The browser must be able to reach the endpoints with CORS enabled.
 
@@ -60,9 +78,9 @@ docker compose up -d --build app
 
 Open Satellite Imagery Time Machine. Use the left and right selectors to compare any pair of Oldest, Near photo date and Most recent. Choosing the opposite side's scene swaps them. Drag the divider or use arrow keys. Both images cover the same camera-centered area. Exact subject footprints are unverified.
 
-The script retrieves six individual RGB scenes from Earth Engine and writes PNGs and a manifest under public/change. Docker and static builds serve cached images without Google credentials. Run the script and rebuild to refresh. The cutoff is fixed at December 12, 2026 inclusive. No weekly job runs. A new checkout without a cache shows an unavailable message.
+The script retrieves six individual RGB scenes from Earth Engine and writes PNGs and a manifest under public/change. Its initial cutoff is fixed at December 12, 2026 inclusive. To refresh only the latest frames through today’s UTC date, run `python refresh_latest.py` in the authenticated environment, then rebuild with `docker compose up -d --build app`. Docker and static builds serve cached images without Google credentials. No weekly job runs. A new checkout without a cache shows an unavailable message.
 
-The oldest search covers Landsat 4/5/7 Collection 2 Tier 1 surface reflectance. Near photo date and Most recent search Sentinel-2 harmonized surface reflectance first. Only if no qualifying Sentinel-2 image exists in the window (2024 through the cutoff) do they search Landsat 8/9 Tier 1. Within each resolution, rank by absolute distance from the catalog photo date or newest day respectively, then by clear coverage. Scan in batches of 50. Require 98% clear coverage over the footprint at 30 m and in the rendered image. Mask Landsat QA_PIXEL bits 0–5 and saturation, and retain Sentinel-2 SCL classes 4–6. Oldest usable means the first scene passing coverage, contrast and site-specific review exclusions. Reject images below 12 grayscale standard deviation units on the fixed 8-bit stretch, ignoring transparent pixels. This heuristic is tuned to the two demo sites. Uniform landscapes may need separate thresholds. Record missed cloud artifacts in REJECTED in prepare_change.py. Clear coverage is an estimate. Haze and sensor differences can affect color. The native 10 m or 30 m resolution is displayed alongside each acquisition.
+The oldest search covers Landsat 4/5/7 Collection 2 Tier 1 surface reflectance. Near photo date searches Sentinel-2 first, then Landsat 8/9 if needed. Most recent ranks Sentinel-2 and Landsat 8/9 together by acquisition date. Scan in batches of 50. Require 98% clear coverage over the footprint at 30 m and in the rendered image. Mask Landsat QA_PIXEL bits 0–5 and saturation, and retain Sentinel-2 SCL classes 4–6. Oldest usable means the first scene passing coverage, contrast and site-specific review exclusions. Reject images below 12 grayscale standard deviation units on the fixed 8-bit stretch, ignoring transparent pixels. This heuristic is tuned to the two demo sites. Uniform landscapes may need separate thresholds. Record missed cloud artifacts in REJECTED in prepare_change.py. Clear coverage is an estimate. Haze and sensor differences can affect color. The native 10 m or 30 m resolution is displayed alongside each acquisition.
 
 ## Photo clustering verification
 

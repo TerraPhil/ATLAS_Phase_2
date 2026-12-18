@@ -1,0 +1,72 @@
+{
+  "STNMTZ_20251024_45900": {
+    "bounds": [
+      106.643,
+      26.561,
+      106.715,
+      26.633000000000003
+    ],
+    "cutoff": "2026-12-18",
+    "frames": [
+      {
+        "kind": "oldest",
+        "name": "STNMTZ_20251024_45900-33296f78ade4ef8a.png",
+        "date": "1991-04-10",
+        "dataset": "LANDSAT/LT05/C02/T1_L2",
+        "scene": "LT05_127042_19910410",
+        "coverage": 0.99383
+      },
+      {
+        "kind": "nearest",
+        "name": "STNMTZ_20251024_45900-b78b9775e34be1f7.png",
+        "date": "2025-11-28",
+        "dataset": "COPERNICUS/S2_SR_HARMONIZED",
+        "scene": "20251128T033111_20251128T034006_T48RXQ",
+        "coverage": 0.98684
+      },
+      {
+        "kind": "latest",
+        "name": "STNMTZ_20251024_45900-7e12a3f4790e215a.png",
+        "date": "2026-12-06",
+        "dataset": "LANDSAT/LC08/C02/T1_L2",
+        "scene": "LC08_127042_20261206",
+        "coverage": 0.98297
+      }
+    ]
+  },
+  "STNMTZ_20260110_1415": {
+    "bounds": [
+      6.9590000000000005,
+      4.901000000000001,
+      6.973,
+      4.915
+    ],
+    "cutoff": "2026-12-18",
+    "frames": [
+      {
+        "kind": "oldest",
+        "name": "STNMTZ_20260110_1415-832631a64faeb39a.png",
+        "date": "2002-11-21",
+        "dataset": "LANDSAT/LE07/C02/T1_L2",
+        "scene": "LE07_188057_20021121",
+        "coverage": 1.0
+      },
+      {
+        "kind": "nearest",
+        "name": "STNMTZ_20260110_1415-f2cdda65552b16e1.png",
+        "date": "2026-01-06",
+        "dataset": "COPERNICUS/S2_SR_HARMONIZED",
+        "scene": "20260106T095309_20260106T100353_T32NKL",
+        "coverage": 0.99738
+      },
+      {
+        "kind": "latest",
+        "name": "STNMTZ_20260110_1415-70a97e5eb126b5bc.png",
+        "date": "2026-12-17",
+        "dataset": "COPERNICUS/S2_SR_HARMONIZED",
+        "scene": "20261217T095421_20261217T100218_T32NKL",
+        "coverage": 1.0
+      }
+    ]
+  }
+}

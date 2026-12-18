@@ -25,6 +25,7 @@ services:
         VITE_TITILER_CREDIT: "${VITE_TITILER_CREDIT:-}"
     environment:
       DATABASE_URL: postgresql://atlas:atlas_local@db/atlas
+      ARCGIS_BROWSER_KEY: "${ARCGIS_BROWSER_KEY:-}"
     volumes:
       - ./DemoPhotos:/photos:ro
     depends_on:

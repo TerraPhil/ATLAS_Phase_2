@@ -45,6 +45,11 @@ async def lifespan(app):
 
 app = FastAPI(lifespan=lifespan)
 
+@app.get("/api/map-config")
+def map_config():
+    # This is a referrer-restricted browser key, deliberately public to map clients.
+    return {"arcgisKey": os.environ.get("ARCGIS_BROWSER_KEY", "").strip()}
+
 @app.get("/api/photos")
 def photos():
     with connect() as db:

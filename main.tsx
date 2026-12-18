@@ -1,8 +1,8 @@
 import {Change} from "./Change"
-import {useEffect,useMemo,useRef,useState,lazy,Suspense} from "react"
+import {useCallback,useEffect,useMemo,useRef,useState,lazy,Suspense} from "react"
 import {createRoot} from "react-dom/client"
 import {loadArchive,search,keys,facets,type Photo,type Filters} from "./archive"
-import type {Bounds} from "./MapView"
+import type {Bounds,MapCamera} from "./MapView"
 import "./style.css"
 
 const MapView=lazy(()=>import("./MapView"))
@@ -61,13 +61,15 @@ function Viewer({photo}:{photo:Photo}){
     <div className="credit">© george steinmetz<small>all rights reserved</small></div>
   </div>
 }
-function Archive({rows}:{rows:Photo[]}){
+function Archive({rows,arcgisKey}:{rows:Photo[],arcgisKey:string}){
   const [query,setQuery]=useState("")
   const [sort,setSort]=useState("Relevance")
   const [filters,setFilters]=useState<Filters>({})
   const [id,pick]=useState<string|null>(rows[0]?.id)
-  const [map,showMap]=useState(false)
+  const [map,showMap]=useState(true)
   const [bounds,move]=useState<Bounds|null>(null)
+  const camera=useRef<MapCamera>()
+  const rememberCamera=useCallback((value:MapCamera)=>{camera.current=value},[])
   const [message,setMessage]=useState("")
   const gallery=useRef<HTMLDivElement>(null)
   const dialog=useRef<HTMLDialogElement>(null)
@@ -102,12 +104,12 @@ function Archive({rows}:{rows:Photo[]}){
     const strip=gallery.current!
     strip.scrollBy({left:direction*strip.clientWidth})
   }
-  function reset(){setFilters({});setQuery("");pick(rows[0]?.id);move(null);showMap(false)}
+  function reset(){setFilters({});setQuery("");pick(rows[0]?.id);camera.current=undefined;move(null);showMap(false)}
   function popup(title:string){setMessage(title);dialog.current?.showModal()}
   const count=visible.length+(visible.length===1?" photo":" photos")
   return <>
     <header><div className="brand">The George Steinmetz <strong>ATLAS</strong></div>
-      <button onClick={()=>{move(null);showMap(false);pick(photo?.id || "")}}>Aerial Photo Archive</button>
+      <button onClick={()=>{showMap(false);pick(photo?.id || "")}}>Aerial Photo Archive</button>
       {Object.keys(info).map(k=><button key={k} onClick={()=>popup(k)}>{k}</button>)}
     </header>
     <main>
@@ -133,10 +135,10 @@ function Archive({rows}:{rows:Photo[]}){
         </article>:<p>{visible.length?"Select a photo or map point.":"No photos in view."} <button onClick={reset}><u>Reset archive</u></button></p>}
       </aside>
       <section className="stage">
-        {map && <Suspense fallback={<p>Loading map…</p>}><MapView rows={results} selected={photo?.id} onPick={pick} onMove={move}/></Suspense>}
+        {map && <Suspense fallback={<p>Loading map…</p>}><MapView rows={results} selected={photo?.id} arcgisKey={arcgisKey} initialCamera={camera.current} onCamera={rememberCamera} onPick={pick} onMove={move}/></Suspense>}
         {!map && photo && <Viewer key={photo.id} photo={photo}/>}
         {!map && !photo && <button onClick={reset}>No matches · Reset archive</button>}
-        <button className="toggle" onClick={()=>{if(map){move(null);pick(photo?.id || "")}showMap(!map)}}>{map?"View photo":"View map"}</button>
+        <button className="toggle" onClick={()=>{if(map)pick(photo?.id || "");showMap(!map)}}>{map?"View photo":"View map"}</button>
       </section>
     </main>
     <footer>
@@ -154,14 +156,21 @@ function Archive({rows}:{rows:Photo[]}){
       </section>
     </footer>
     <dialog aria-labelledby="dialogTitle" ref={dialog} onClose={()=>setMessage("")} className={message==="Satellite Imagery Time Machine"?"time":""}><button className="close" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button><h2 id="dialogTitle">{message}</h2>
-      {message==="Satellite Imagery Time Machine"?<Change key={photo?.id} rows={rows} photo={photo}/>:message in info?<p>{info[message as keyof typeof info]}</p>:photo && message==="Licensing and prints" && <Licensing key={photo.id} photo={photo}/>}
+      {message==="Satellite Imagery Time Machine"?<Change rows={rows}/>:message in info?<p>{info[message as keyof typeof info]}</p>:photo && message==="Licensing and prints" && <Licensing key={photo.id} photo={photo}/>}
     </dialog>
   </>
 }
 function App(){
   const [rows,setRows]=useState<Photo[]>([])
+  const [arcgisKey,setArcgisKey]=useState("")
   const [status,setStatus]=useState("Loading archive…")
-  useEffect(()=>{loadArchive(source).then(data=>{setRows(data);setStatus("The archive is empty.")}).catch(()=>setStatus("Archive unavailable. Check the catalog and reload."))},[])
-  return rows.length?<Archive rows={rows}/>:<p>{status}</p>
+  useEffect(()=>{
+    const config:Promise<{arcgisKey?:string}>=fetch("/api/map-config").then(r=>r.ok?r.json():{}).catch(()=>({}))
+    Promise.all([loadArchive(source),config]).then(([data,settings])=>{
+      setArcgisKey(typeof settings.arcgisKey==="string"?settings.arcgisKey:"")
+      setRows(data);setStatus("The archive is empty.")
+    }).catch(()=>setStatus("Archive unavailable. Check the catalog and reload."))
+  },[])
+  return rows.length?<Archive rows={rows} arcgisKey={arcgisKey}/>:<p>{status}</p>
 }
 createRoot(document.getElementById("root")!).render(<App/>)

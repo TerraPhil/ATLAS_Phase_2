@@ -34,6 +34,9 @@ def rgb(im, dataset):
 def candidates(region, captured, kind):
     if kind == "oldest":
         yield from ranked(region, captured, kind, OLD)
+    elif kind == "latest":
+        # Compare acquisition dates across both sensors for the newest scene.
+        yield from ranked(region, captured, kind, [S2, *FALLBACK])
     else:
         # Exhaust clear 10 m scenes before checking either 30 m sensor.
         yield from ranked(region, captured, kind, [S2])

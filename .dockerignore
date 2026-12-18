@@ -1,6 +1,7 @@
 .git
 DemoPhotos
 *.png
+!public/change/*.png
 node_modules
 public/demo
 .env*
